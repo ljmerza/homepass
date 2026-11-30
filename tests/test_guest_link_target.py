@@ -192,32 +192,32 @@ async def test_failure_keeps_the_last_good_answer_and_retries_sooner():
 # Dashboard rendering
 # ---------------------------------------------------------------------------
 
-async def test_sidebar_dashboard_builds_links_on_the_mapped_port(client, test_db):
+async def test_sidebar_dashboard_builds_links_on_the_mapped_port(ingress_client, test_db):
     fake = _supervisor(self_info=_self_info({"5880/tcp": 8443}), info=_info("cabin"))
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "sv-token"), \
          patch("app.ingress.httpx.AsyncClient", fake), \
          patch.object(settings, "guest_url", ""):
-        resp = await client.get("/admin/dashboard", headers={"X-Ingress-Path": INGRESS_PREFIX})
+        resp = await ingress_client.get("/admin/dashboard", headers={"X-Ingress-Path": INGRESS_PREFIX})
     assert resp.status_code == 200
     assert 'const DIRECT_GUEST_BASE = "http://cabin.local:8443";' in resp.text
     assert "guest-port-warning" not in resp.text
 
 
-async def test_sidebar_dashboard_warns_when_the_port_is_disabled(client, test_db):
+async def test_sidebar_dashboard_warns_when_the_port_is_disabled(ingress_client, test_db):
     fake = _supervisor(self_info=_self_info({"5880/tcp": None}))
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "sv-token"), \
          patch("app.ingress.httpx.AsyncClient", fake), \
          patch.object(settings, "guest_url", ""):
-        resp = await client.get("/admin/dashboard", headers={"X-Ingress-Path": INGRESS_PREFIX})
+        resp = await ingress_client.get("/admin/dashboard", headers={"X-Ingress-Path": INGRESS_PREFIX})
     assert 'id="guest-port-warning"' in resp.text
 
 
-async def test_guest_url_wins_and_skips_the_lookup(client, test_db):
+async def test_guest_url_wins_and_skips_the_lookup(ingress_client, test_db):
     fake = _supervisor()
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "sv-token"), \
          patch("app.ingress.httpx.AsyncClient", fake), \
          patch.object(settings, "guest_url", "https://guest.example.com"):
-        resp = await client.get("/admin/dashboard", headers={"X-Ingress-Path": INGRESS_PREFIX})
+        resp = await ingress_client.get("/admin/dashboard", headers={"X-Ingress-Path": INGRESS_PREFIX})
     assert fake.calls == []
     assert 'const GUEST_URL = "https://guest.example.com";' in resp.text
     assert 'const DIRECT_GUEST_BASE = "";' in resp.text

@@ -1,8 +1,12 @@
 """Ingress detection helpers.
 
-Only trust X-Ingress-Path when SUPERVISOR_TOKEN exists (add-on mode).
-This prevents header spoofing in standalone Docker deployments.
+X-Ingress-Path is what makes a request an admin one without a login, so it is
+only believed when Supervisor ingress is the one that sent it: in add-on mode
+(SUPERVISOR_TOKEN set) and from the Supervisor's own address. The add-on also
+publishes 5880 for guests, and anyone who can reach that port can write the
+header, so add-on mode alone is not enough.
 """
+import ipaddress
 import logging
 import os
 import re
@@ -16,9 +20,28 @@ logger = logging.getLogger(__name__)
 
 _SUPERVISOR_TOKEN: str | None = os.environ.get("SUPERVISOR_TOKEN")
 
+# Home Assistant's app docs: ingress connections come from 172.30.32.2 and only
+# that address. Reverse-proxy add-ons (NGINX Proxy Manager, Cloudflared) sit
+# elsewhere on the same network and pass through whatever headers the client
+# sent, so the rest of the hassio network is not trusted here.
+SUPERVISOR_INGRESS_IP = ipaddress.ip_address("172.30.32.2")
+
+
+def is_supervisor_peer(request: Request) -> bool:
+    """Whether the socket peer is the Supervisor's ingress proxy."""
+    if not _SUPERVISOR_TOKEN or not request.client:
+        return False
+    try:
+        peer = ipaddress.ip_address(request.client.host)
+    except (TypeError, ValueError):
+        return False
+    if isinstance(peer, ipaddress.IPv6Address) and peer.ipv4_mapped:
+        peer = peer.ipv4_mapped
+    return peer == SUPERVISOR_INGRESS_IP
+
 
 def get_ingress_path(request: Request) -> str:
-    if not _SUPERVISOR_TOKEN:
+    if not is_supervisor_peer(request):
         return ""
     return request.headers.get("X-Ingress-Path", "")
 

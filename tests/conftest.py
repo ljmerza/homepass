@@ -197,6 +197,21 @@ async def client(test_db, mock_ha_client):
 
 
 @pytest_asyncio.fixture
+async def ingress_client(test_db, mock_ha_client):
+    """Like `client`, but the socket peer is Supervisor ingress (172.30.32.2).
+
+    X-Ingress-Path is only believed from that address, so a test that wants a
+    request to count as ingress sends it through this client.
+    """
+    import httpx
+    from main import app
+
+    transport = httpx.ASGITransport(app=app, client=("172.30.32.2", 12345))
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as c:
+        yield c
+
+
+@pytest_asyncio.fixture
 async def admin_session(test_db):
     """Create an admin session in the real DB and return a cookie dict."""
     from app.auth import SESSION_COOKIE

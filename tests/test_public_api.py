@@ -163,9 +163,9 @@ async def test_admin_session_does_not_unlock_the_api(client, mock_ha_client, tes
     assert resp.status_code == 401
 
 
-async def test_ingress_does_not_unlock_the_api(client, mock_ha_client, test_db, api_on):
+async def test_ingress_does_not_unlock_the_api(ingress_client, mock_ha_client, test_db, api_on):
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "fake-supervisor-token"):
-        resp = await client.get("/api/v1/tokens", headers={"X-Ingress-Path": INGRESS_PREFIX})
+        resp = await ingress_client.get("/api/v1/tokens", headers={"X-Ingress-Path": INGRESS_PREFIX})
     assert resp.status_code == 401
 
 
@@ -551,15 +551,15 @@ async def test_schema_needs_key_or_admin(client, mock_ha_client, test_db, api_on
     assert (await client.get("/api/openapi.json", cookies=admin_session)).status_code == 200
 
 
-async def test_schema_names_the_ingress_prefix(client, mock_ha_client, test_db, api_on):
+async def test_schema_names_the_ingress_prefix(ingress_client, mock_ha_client, test_db, api_on):
     """Swagger resolves operations against `servers`; without the prefix, Try it
     out would hit Home Assistant's own /api instead of the add-on."""
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "fake-supervisor-token"):
-        resp = await client.get("/api/openapi.json", headers={"X-Ingress-Path": INGRESS_PREFIX})
+        resp = await ingress_client.get("/api/openapi.json", headers={"X-Ingress-Path": INGRESS_PREFIX})
     assert resp.status_code == 200
     assert resp.json()["servers"] == [{"url": INGRESS_PREFIX}]
     # The cached base schema was not mutated for the next caller.
-    resp = await client.get("/api/openapi.json", headers=HEADERS)
+    resp = await ingress_client.get("/api/openapi.json", headers=HEADERS)
     assert "servers" not in resp.json()
 
 
@@ -600,9 +600,9 @@ async def test_docs_page_runs_under_the_normal_csp(client, mock_ha_client, test_
     assert all(u.endswith(f"?v={build.BUILD_VERSION}") for u in srcs), srcs
 
 
-async def test_docs_page_under_ingress(client, mock_ha_client, test_db, api_on):
+async def test_docs_page_under_ingress(ingress_client, mock_ha_client, test_db, api_on):
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "fake-supervisor-token"):
-        resp = await client.get("/api/docs", headers={"X-Ingress-Path": INGRESS_PREFIX})
+        resp = await ingress_client.get("/api/docs", headers={"X-Ingress-Path": INGRESS_PREFIX})
     assert resp.status_code == 200
     html = resp.text
     assert f'data-openapi-url="{INGRESS_PREFIX}/api/openapi.json"' in html
@@ -639,9 +639,9 @@ async def test_dashboard_links_to_docs_only_when_enabled(client, mock_ha_client,
     assert 'href="/api/docs"' in resp.text
 
 
-async def test_dashboard_docs_link_carries_ingress_prefix(client, mock_ha_client, test_db, api_on):
+async def test_dashboard_docs_link_carries_ingress_prefix(ingress_client, mock_ha_client, test_db, api_on):
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "fake-supervisor-token"):
-        resp = await client.get("/admin/dashboard", headers={"X-Ingress-Path": INGRESS_PREFIX})
+        resp = await ingress_client.get("/admin/dashboard", headers={"X-Ingress-Path": INGRESS_PREFIX})
     assert f'href="{INGRESS_PREFIX}/api/docs"' in resp.text
 
 

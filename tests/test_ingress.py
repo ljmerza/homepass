@@ -23,6 +23,39 @@ def test_ingress_header_ignored_without_supervisor_token():
         assert app.ingress.get_ingress_path(req) == ""
 
 
+def _request_from(host):
+    from unittest.mock import MagicMock
+    req = MagicMock()
+    req.headers = {"X-Ingress-Path": "/api/hassio_ingress/abc"}
+    req.client.host = host
+    return req
+
+
+def test_ingress_header_ignored_from_any_other_peer():
+    """In add-on mode the header is believed only from Supervisor ingress.
+
+    5880 is published for guests, so a LAN client, the internet through a port
+    forward, or another add-on on the hassio network can all send the header.
+    """
+    with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "sv"):
+        for host in ("192.168.1.50", "203.0.113.9", "172.30.33.4", "172.30.32.1",
+                     "127.0.0.1", "::1", "not-an-ip", ""):
+            assert app.ingress.get_ingress_path(_request_from(host)) == "", host
+
+
+def test_ingress_header_believed_from_supervisor():
+    with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "sv"):
+        for host in ("172.30.32.2", "::ffff:172.30.32.2"):
+            assert app.ingress.get_ingress_path(_request_from(host)) == "/api/hassio_ingress/abc", host
+
+
+def test_ingress_header_ignored_without_a_socket_peer():
+    req = _request_from("172.30.32.2")
+    req.client = None
+    with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "sv"):
+        assert app.ingress.get_ingress_path(req) == ""
+
+
 # ---------------------------------------------------------------------------
 # Integration: ingress auth bypass
 # ---------------------------------------------------------------------------
@@ -32,6 +65,33 @@ async def test_ingress_bypass_grants_admin_access(client, mock_ha_client, test_d
     with patch("app.auth.is_ingress_request", return_value=True):
         resp = await client.get("/admin/tokens")
     assert resp.status_code == 200
+
+
+async def test_forged_ingress_header_does_not_grant_admin(client, mock_ha_client, test_db):
+    """A direct request to the published port cannot claim to be ingress."""
+    with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "sv"):
+        resp = await client.get(
+            "/admin/tokens", headers={"X-Ingress-Path": "/api/hassio_ingress/forged"}
+        )
+    assert resp.status_code == 401
+
+
+async def test_supervisor_ingress_grants_admin(ingress_client, mock_ha_client, test_db):
+    with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "sv"):
+        resp = await ingress_client.get(
+            "/admin/tokens", headers={"X-Ingress-Path": "/api/hassio_ingress/abc"}
+        )
+    assert resp.status_code == 200
+
+
+async def test_forged_ingress_header_does_not_relax_framing(client, mock_ha_client, sample_token):
+    """The header also loosens frame-ancestors; a forged one must not."""
+    with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "sv"):
+        resp = await client.get(
+            "/g/test-token", headers={"X-Ingress-Path": "/api/hassio_ingress/forged"}
+        )
+    assert resp.headers["X-Frame-Options"] == "DENY"
+    assert "frame-ancestors 'none'" in resp.headers["Content-Security-Policy"]
 
 
 async def test_guest_url_prefix_does_not_grant_ingress_access(client, mock_ha_client, test_db):
@@ -72,7 +132,7 @@ INGRESS_PREFIX = "/api/hassio_ingress/abc123"
 
 
 async def test_guest_pwa_api_calls_carry_the_ingress_prefix(
-    client, mock_ha_client, sample_token
+    ingress_client, mock_ha_client, sample_token
 ):
     """Under ingress the page is served from a prefixed path, so the state,
     stream, command and camera URLs the JS builds have to be prefixed too.
@@ -81,7 +141,7 @@ async def test_guest_pwa_api_calls_carry_the_ingress_prefix(
     asset tags used base_path but the fetch/EventSource calls did not.
     """
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "fake-supervisor-token"):
-        resp = await client.get(
+        resp = await ingress_client.get(
             "/g/test-token", headers={"X-Ingress-Path": INGRESS_PREFIX}
         )
 
@@ -95,11 +155,14 @@ async def test_guest_pwa_api_calls_carry_the_ingress_prefix(
 
 
 async def test_guest_pwa_api_calls_have_no_prefix_in_standalone_mode(
-    client, mock_ha_client, sample_token
+    ingress_client, mock_ha_client, sample_token
 ):
-    """Without a supervisor token BASE is empty, so the URLs stay root-absolute."""
+    """Without a supervisor token BASE is empty, so the URLs stay root-absolute.
+
+    Sent from the Supervisor's address so only the missing token refuses it.
+    """
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", None):
-        resp = await client.get(
+        resp = await ingress_client.get(
             "/g/test-token", headers={"X-Ingress-Path": INGRESS_PREFIX}
         )
 

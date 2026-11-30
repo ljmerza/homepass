@@ -9,6 +9,12 @@ HomePass is a fork of [Rohithkadaveru/ha-pass](https://github.com/Rohithkadaveru
 unmaintained upstream since April 2026. Releases up to and including 0.2.4 are
 upstream's; 0.3.0 is the first release from this fork.
 
+## [Unreleased]
+
+### Security
+
+- **The dashboard's login screen no longer shows how HomePass is set up.** `/admin/dashboard` is both the login screen and the dashboard, so it is served to anyone, and it used to embed the home network ranges, the Guest URL and whether the API and country allowlist are available before anyone signed in. Those are now only filled in for a signed-in admin, and signing in reloads the page to pick them up.
+
 ## [1.5.1] - 2026-11-30
 
 ### Security

@@ -684,7 +684,9 @@ async function doLogin() {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({username: user, password: pass, remember})
     });
-    if (r.ok) showApp();
+    // Reload rather than showApp(): the page is rendered without the
+    // deployment's settings until the session cookie is there.
+    if (r.ok) location.reload();
     else document.getElementById('l-error').textContent = tr('login.invalid');
   } catch { document.getElementById('l-error').textContent = tr('login.connection_error'); }
 }

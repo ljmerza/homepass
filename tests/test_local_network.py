@@ -276,6 +276,24 @@ async def test_dashboard_lists_the_home_network(
     assert "entity-require-local-network" in resp.text
 
 
+async def test_dashboard_login_screen_does_not_show_the_deployment(
+    client, admin_session, mock_ha_client, monkeypatch
+):
+    """Signed out, the page is only a login form: no home network ranges and
+    no Guest URL in it for whoever loads it."""
+    monkeypatch.setattr(settings, "local_network_cidrs", "10.77.0.0/16")
+    monkeypatch.setattr(settings, "guest_url", "https://guest.example.com")
+    signed_in = await client.get("/admin/dashboard", cookies=admin_session)
+    assert "10.77.0.0/16" in signed_in.text
+    assert "guest.example.com" in signed_in.text
+
+    resp = await client.get("/admin/dashboard")
+    assert resp.status_code == 200
+    assert "10.77.0.0/16" not in resp.text
+    assert "guest.example.com" not in resp.text
+    assert "const LOCAL_NETWORKS = [];" in resp.text
+
+
 def test_addon_option_is_wired_through():
     with open("config.yaml") as fh:
         config = fh.read()

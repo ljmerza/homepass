@@ -205,20 +205,29 @@ async def root(request: Request):
 async def admin_dashboard_page(request: Request):
     ctx = base_context(request, i18n.ADMIN)
     is_ingress = bool(get_ingress_path(request))
+    # The page itself is the login screen too, so it is served to anyone. What
+    # it embeds about the deployment (the home network ranges, the Guest URL,
+    # whether the API is on) is only filled in for a signed-in admin; the login
+    # form reloads the page once it succeeds so these arrive then.
+    signed_in = await public_api._is_admin(request)
     # Only the sidebar needs the Supervisor lookup: there the admin is on HA's
     # origin and guest links have to point at the add-on's published port.
     # Direct-port admins link to their own origin, and a Guest URL beats both.
-    target = await get_guest_link_target() if is_ingress and not settings.guest_url else None
+    target = (
+        await get_guest_link_target()
+        if signed_in and is_ingress and not settings.guest_url
+        else None
+    )
     ctx.update({
         "never_expires": NEVER_EXPIRES_SECONDS,
         "is_ingress": is_ingress,
-        "guest_url": settings.guest_url,
+        "guest_url": settings.guest_url if signed_in else "",
         # The "home network only" toggle is offered only when there is a home
         # network to check against; the ranges are shown beside it so the admin
         # can see what the flag will actually compare with.
-        "local_networks": [str(n) for n in local_network.networks()],
-        "geoip_available": geoip.available(),
-        "api_enabled": api_enabled(),
+        "local_networks": [str(n) for n in local_network.networks()] if signed_in else [],
+        "geoip_available": signed_in and geoip.available(),
+        "api_enabled": signed_in and api_enabled(),
         "direct_guest_base": target.base_url if target else "",
         "guest_port_unpublished": bool(target and not target.published),
     })

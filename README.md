@@ -518,9 +518,12 @@ believed when the connection comes from a trusted proxy, and is then read right
 to left, skipping trusted hops, so a client cannot choose its own address by
 sending the header. Loopback is always trusted. The **Trusted Proxies** option
 (`TRUSTED_PROXIES`, comma-separated CIDRs) sets the rest; left empty, the add-on
-trusts Home Assistant's internal network (`172.30.32.0/23`: ingress and proxy
-add-ons such as NGINX Proxy Manager or Cloudflared), and standalone trusts
-loopback only.
+trusts Supervisor ingress (`172.30.32.2`) and the add-on range of Home
+Assistant's internal network (`172.30.33.0/24`: proxy add-ons such as NGINX
+Proxy Manager or Cloudflared), and standalone trusts loopback only. The
+network's gateway, `172.30.32.1`, is the host and is not trusted by default; a
+reverse proxy running on the host network connects from it, so add
+`172.30.32.1/32` to Trusted Proxies if that is your setup.
 
 A proxy that is not trusted is treated as the client: every guest behind it
 shares its address, allowlists refuse them, and HomePass logs a warning once

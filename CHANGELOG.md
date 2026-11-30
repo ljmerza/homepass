@@ -14,6 +14,7 @@ upstream's; 0.3.0 is the first release from this fork.
 ### Security
 
 - **The dashboard's login screen no longer shows how HomePass is set up.** `/admin/dashboard` is both the login screen and the dashboard, so it is served to anyone, and it used to embed the home network ranges, the Guest URL and whether the API and country allowlist are available before anyone signed in. Those are now only filled in for a signed-in admin, and signing in reloads the page to pick them up.
+- **Narrower default for Trusted Proxies in add-on mode.** Left empty, it trusted all of Home Assistant's internal network (`172.30.32.0/23`), including its gateway `172.30.32.1`, which is the host. Anything that reaches the published port through the host arrives from that address, for example a connection relayed by Docker's userland proxy, so in those setups a guest could set `X-Forwarded-For` to any address and get past the IP and country allowlists, the home-network check and rate limits. The default is now Supervisor ingress (`172.30.32.2`) and the add-on range (`172.30.33.0/24`), which still covers NGINX Proxy Manager and Cloudflared. If your reverse proxy runs on the host network, add `172.30.32.1/32` to **Trusted Proxies**; until you do, guests behind it all show as `172.30.32.1`, and HomePass logs a warning naming it.
 
 ## [1.5.1] - 2026-11-30
 

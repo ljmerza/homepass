@@ -88,6 +88,27 @@ def test_addon_mode_trusts_the_hassio_network_by_default(monkeypatch):
     assert client_ip(_request("172.30.33.4", GUEST)) == GUEST
 
 
+def test_addon_mode_trusts_supervisor_ingress_by_default(monkeypatch):
+    monkeypatch.setattr(settings, "supervisor_token", "sv-token")
+    assert client_ip(_request("172.30.32.2", GUEST)) == GUEST
+
+
+def test_addon_default_does_not_trust_the_gateway(monkeypatch):
+    """172.30.32.1 is the host: traffic relayed to the published port through
+    it (Docker's userland proxy, a host-network proxy) carries whatever
+    X-Forwarded-For the guest wrote, so it must not be believed by default."""
+    monkeypatch.setattr(settings, "supervisor_token", "sv-token")
+    assert client_ip(_request("172.30.32.1", SPOOF)) == "172.30.32.1"
+    # Nor the Supervisor's other system containers (DNS, audio, CLI, observer).
+    assert client_ip(_request("172.30.32.3", SPOOF)) == "172.30.32.3"
+
+
+def test_a_host_network_proxy_can_be_trusted_by_name(monkeypatch):
+    monkeypatch.setattr(settings, "supervisor_token", "sv-token")
+    monkeypatch.setattr(settings, "trusted_proxies", "172.30.32.1/32")
+    assert client_ip(_request("172.30.32.1", GUEST)) == GUEST
+
+
 def test_setting_trusted_proxies_replaces_the_addon_default(monkeypatch):
     monkeypatch.setattr(settings, "supervisor_token", "sv-token")
     monkeypatch.setattr(settings, "trusted_proxies", "192.168.1.10/32")

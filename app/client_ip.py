@@ -12,11 +12,15 @@ of the entry its own proxy appended, so nothing it writes gets picked.
 
 Who is trusted:
   * loopback, always — a proxy on the same host, and the test transport;
-  * in add-on mode with trusted_proxies empty, Home Assistant's internal
-    "hassio" network, which is where the ingress proxy and reverse-proxy
-    add-ons (NGINX Proxy Manager, Cloudflared) connect from. Any add-on on
-    that network could claim any address, which is the same trust the host
-    already gives them;
+  * in add-on mode with trusted_proxies empty, Supervisor ingress and the
+    add-on range of Home Assistant's internal "hassio" network, which is
+    where reverse-proxy add-ons (NGINX Proxy Manager, Cloudflared) connect
+    from. Any add-on there could claim any address, which is the same trust
+    the host already gives them. Not the network's gateway: that is the host
+    itself, and anything reaching the published port through the host (an
+    IPv6 or hairpin connection relayed by Docker's userland proxy, a proxy on
+    the host network) arrives from it, so a guest could choose their own
+    address. A proxy on the host network has to be named in trusted_proxies;
   * otherwise exactly the trusted_proxies ranges (plus loopback).
 
 A proxy that is not trusted is not an error, it is just a peer: its own
@@ -38,9 +42,10 @@ Address = ipaddress.IPv4Address | ipaddress.IPv6Address
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 LOOPBACK = ("127.0.0.0/8", "::1/128")
-# Supervisor's Docker network: the Supervisor itself (and so ingress) is
-# 172.30.32.2, add-ons are handed addresses in 172.30.33.0/24.
-HASSIO_NETWORK = "172.30.32.0/23"
+# Supervisor's Docker network is 172.30.32.0/23: the Supervisor itself (and so
+# ingress) is 172.30.32.2, add-ons are handed addresses in 172.30.33.0/24, and
+# 172.30.32.1 is the gateway, i.e. the host.
+ADDON_DEFAULT_PROXIES = ("172.30.32.2/32", "172.30.33.0/24")
 
 _warned_untrusted = False
 
@@ -55,7 +60,7 @@ def _parse(raw: str, addon_mode: bool) -> tuple[Network, ...]:
     """
     entries = [c.strip() for c in raw.split(",") if c.strip()]
     if not entries and addon_mode:
-        entries = [HASSIO_NETWORK]
+        entries = list(ADDON_DEFAULT_PROXIES)
     networks = []
     for cidr in (*LOOPBACK, *entries):
         try:

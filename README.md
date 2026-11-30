@@ -522,6 +522,12 @@ trusts Home Assistant's internal network (`172.30.32.0/23`: ingress and proxy
 add-ons such as NGINX Proxy Manager or Cloudflared), and standalone trusts
 loopback only.
 
+That default includes the network's gateway, `172.30.32.1`, which is the host:
+ingress and proxy add-ons pointed at the host's address reach HomePass from it.
+A guest connecting straight to port 5880 over IPv6, with no proxy in front, can
+arrive from it too, and could then choose their own address. If guests reach the
+add-on that way, set Trusted Proxies to `172.30.32.2/32,172.30.33.0/24`.
+
 A proxy that is not trusted is treated as the client: every guest behind it
 shares its address, allowlists refuse them, and HomePass logs a warning once
 naming the address to add.

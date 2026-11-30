@@ -82,14 +82,14 @@ async def test_expired_page_assets_are_versioned(client, mock_ha_client, test_db
 
 
 async def test_ingress_prefix_and_version_ride_together(
-    client, mock_ha_client, sample_token
+    ingress_client, mock_ha_client, sample_token
 ):
     """Under ingress the asset path is prefixed; the stamp still lands last."""
     import app.ingress
 
     prefix = "/api/hassio_ingress/abc123"
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", "fake-supervisor-token"):
-        resp = await client.get("/g/test-token", headers={"X-Ingress-Path": prefix})
+        resp = await ingress_client.get("/g/test-token", headers={"X-Ingress-Path": prefix})
 
     assert resp.status_code == 200
     urls = _assert_all_versioned(resp.text)

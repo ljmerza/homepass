@@ -50,8 +50,10 @@ ALLOWED_SERVICES: dict[str, set[str]] = {
 READ_ONLY_DOMAINS: set[str] = {"sensor", "binary_sensor", "camera", "schedule"}
 SUPPORTED_DOMAINS: set[str] = set(ALLOWED_SERVICES) | READ_ONLY_DOMAINS
 
-# Keys that could bypass the entity allowlist if forwarded to HA
-FORBIDDEN_DATA_KEYS = {"entity_id", "device_id", "area_id", "floor_id", "label_id"}
+# Keys that could bypass the entity allowlist if forwarded to HA. "target" is
+# not read from a REST service call today, but it is how every other caller
+# names these ids, so it is stripped too rather than trusting that to last.
+FORBIDDEN_DATA_KEYS = {"entity_id", "device_id", "area_id", "floor_id", "label_id", "target"}
 
 # "Suggest" in the create-token picker: a starting selection for the two things
 # guests are most often given, a way in and the lights. Suggestions only ever

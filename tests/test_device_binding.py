@@ -445,10 +445,10 @@ async def test_pending_stream_forwards_device_unbound(test_db, bound_token):
 
 
 async def test_ingress_scopes_the_cookie_under_the_prefix(
-    client, bound_token, mock_ha_client, monkeypatch
+    ingress_client, bound_token, mock_ha_client, monkeypatch
 ):
     monkeypatch.setattr("app.ingress._SUPERVISOR_TOKEN", "sv")
-    resp = await client.post(
+    resp = await ingress_client.post(
         "/g/bound/bind", headers={"X-Ingress-Path": "/api/hassio_ingress/abc"}
     )
     assert resp.headers["location"] == "/api/hassio_ingress/abc/g/bound"

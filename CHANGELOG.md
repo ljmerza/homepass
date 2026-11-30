@@ -9,6 +9,17 @@ HomePass is a fork of [Rohithkadaveru/ha-pass](https://github.com/Rohithkadaveru
 unmaintained upstream since April 2026. Releases up to and including 0.2.4 are
 upstream's; 0.3.0 is the first release from this fork.
 
+## [Unreleased]
+
+### Security
+
+- **Admin access without a login in add-on mode.** HomePass treats a request carrying an `X-Ingress-Path` header as coming through the Home Assistant sidebar and skips the admin login for it. In add-on mode it believed that header from anyone, and the add-on also publishes port 5880 for guest links, so anyone who could reach that port (the LAN, or the internet if it is forwarded or tunnelled for guests) could open the admin dashboard and admin API by sending the header. The header is now only believed when the request comes from Supervisor ingress itself (`172.30.32.2`, the only address Home Assistant documents for ingress). The sidebar works as before. Standalone Docker installs were not affected. Update if you run the add-on. The same fix was proposed upstream in [Rohithkadaveru/ha-pass#26](https://github.com/Rohithkadaveru/ha-pass/pull/26).
+- **`target` is stripped from guest commands.** A guest command's `data` already had `entity_id`, `device_id`, `area_id`, `floor_id` and `label_id` removed before it reaches Home Assistant. A nested `target` is now removed too. Home Assistant's REST service call does not read `target` today, so this is hardening rather than a fix.
+
+### Added
+
+- **Security policy.** `SECURITY.md` says how to report a vulnerability privately, through GitHub's private vulnerability reporting, which is now turned on for this repository.
+
 ## [1.5.0] - 2026-11-09
 
 ### Added

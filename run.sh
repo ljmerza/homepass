@@ -42,4 +42,11 @@ else
     echo "[run.sh] Standalone mode — using environment variables"
 fi
 
-exec python -m uvicorn main:app --host 0.0.0.0 --port "${PORT:-5880}" --workers 1
+UVICORN_ARGS=(main:app --host 0.0.0.0 --port "${PORT:-5880}" --workers 1)
+if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
+    # Ingress is recognised by the socket peer being the Supervisor, so uvicorn
+    # must not rewrite the peer from X-Forwarded-For (it would for a loopback
+    # connection). app/client_ip.py reads that header itself.
+    UVICORN_ARGS+=(--no-proxy-headers)
+fi
+exec python -m uvicorn "${UVICORN_ARGS[@]}"

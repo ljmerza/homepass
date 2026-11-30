@@ -155,11 +155,14 @@ async def test_guest_pwa_api_calls_carry_the_ingress_prefix(
 
 
 async def test_guest_pwa_api_calls_have_no_prefix_in_standalone_mode(
-    client, mock_ha_client, sample_token
+    ingress_client, mock_ha_client, sample_token
 ):
-    """Without a supervisor token BASE is empty, so the URLs stay root-absolute."""
+    """Without a supervisor token BASE is empty, so the URLs stay root-absolute.
+
+    Sent from the Supervisor's address so only the missing token refuses it.
+    """
     with patch.object(app.ingress, "_SUPERVISOR_TOKEN", None):
-        resp = await client.get(
+        resp = await ingress_client.get(
             "/g/test-token", headers={"X-Ingress-Path": INGRESS_PREFIX}
         )
 

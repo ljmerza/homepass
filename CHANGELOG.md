@@ -9,6 +9,16 @@ HomePass is a fork of [Rohithkadaveru/ha-pass](https://github.com/Rohithkadaveru
 unmaintained upstream since April 2026. Releases up to and including 0.2.4 are
 upstream's; 0.3.0 is the first release from this fork.
 
+## [1.6.0] - 2026-12-13
+
+### Added
+
+- **Turn off activity events.** Set `ACTIVITY_EVENTS_ENABLED=false` and HomePass stops sending `homepass_activity` events to Home Assistant. Home Assistant only takes events from an admin's token and counts each one it refuses as a failed login, so a standalone install with a non-admin `HA_TOKEN` and `login_attempts_threshold` set could get HomePass banned, and guest links would stop working. Logbook entries are still written. On by default, so nothing changes unless you set it. Add-on installs are not affected.
+
+### Documentation
+
+- **When to set Trusted Proxies.** The docs now say to narrow Trusted Proxies if guests reach the add-on directly over IPv6 with no proxy in front, because the default range includes the host's own address.
+
 ## [1.5.1] - 2026-11-30
 
 ### Security

@@ -821,7 +821,7 @@ def _note_activity_success(channel: str) -> None:
 
 
 async def _fire_activity_event(payload: dict) -> None:
-    if _activity_channel_open("event"):
+    if settings.activity_events_enabled and _activity_channel_open("event"):
         try:
             await ha_client.fire_event(ACTIVITY_EVENT_TYPE, payload)
             _note_activity_success("event")

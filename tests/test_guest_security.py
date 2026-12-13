@@ -228,6 +228,23 @@ async def test_latched_event_channel_recovers_without_a_restart(client, sample_t
     assert any("accepting" in r.getMessage() for r in caplog.records)
 
 
+async def test_events_disabled_still_writes_the_logbook(
+    client, sample_token, mock_ha_client, monkeypatch,
+):
+    import app.routers.guest as guest_mod
+
+    monkeypatch.setattr(guest_mod.settings, "activity_events_enabled", False)
+    resp = await client.get(f"/g/{sample_token['slug']}")
+    assert resp.status_code == 200
+    resp = await client.post(
+        f"/g/{sample_token['slug']}/command",
+        json={"entity_id": "light.living_room", "service": "turn_on"},
+    )
+    assert resp.status_code == 200
+    mock_ha_client["fire_event"].assert_not_called()
+    assert mock_ha_client["logbook_log"].call_count == 2
+
+
 async def test_event_401_on_page_load_does_not_break_the_page(client, sample_token, mock_ha_client):
     mock_ha_client["fire_event"].side_effect = _ha_refusal(401, "/api/events/homepass_activity")
     resp = await client.get(f"/g/{sample_token['slug']}")

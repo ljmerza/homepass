@@ -181,6 +181,7 @@ environment variables.
 | `WELCOME_TEXT` | Text shown at the top of every guest page | No | — |
 | `PHONE_REGION` | Two-letter country code for phone numbers in the guest text; unset uses Home Assistant's country, then its time zone. A value that is not a valid two-letter country code is ignored and that automatic lookup is used instead | No | — |
 | `ACCESS_LOG_RETENTION_DAYS` | Days to retain access logs | No | `90` |
+| `ACTIVITY_EVENTS_ENABLED` | Fire `homepass_activity` events. Set to `false` if `HA_TOKEN` is not an admin's: Home Assistant refuses the events and counts each refusal as a failed login, which can get HomePass banned if you use `login_attempts_threshold` | No | `true` |
 | `BRAND_BG` | Background color (hex) | No | `#F2F0E9` |
 | `BRAND_PRIMARY` | Primary color for buttons and highlights (hex) | No | `#D9523C` |
 | `BRAND_SECONDARY` | Secondary color, used for info buttons and highlights (hex) | No | derived from the primary |

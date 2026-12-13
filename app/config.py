@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     # its time zone. See app/region.py.
     phone_region: str = ""
     access_log_retention_days: int = Field(default=90, ge=1)
+    # Fire homepass_activity on HA's event bus. HA only accepts events from an
+    # admin token and counts every refusal as a failed login, so a non-admin
+    # token would in time get HomePass banned by HA's login_attempts_threshold.
+    # Logbook entries are not affected. Environment only: add-on installs use
+    # the Supervisor token, which is never refused.
+    activity_events_enabled: bool = True
     brand_bg: str = "#F2F0E9"
     brand_primary: str = "#D9523C"
     # Optional colours, "#RRGGBB" or blank. Blank works the colour out from the

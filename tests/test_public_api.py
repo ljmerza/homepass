@@ -155,6 +155,7 @@ async def test_non_ascii_key_is_401_not_500(client, mock_ha_client, test_db, api
 async def test_correct_key_is_accepted(client, mock_ha_client, test_db, api_on, sample_token):
     resp = await client.get("/api/v1/tokens", headers=HEADERS)
     assert resp.status_code == 200
+    assert resp.headers["cache-control"] == "no-store"
     assert [t["slug"] for t in resp.json()] == ["test-token"]
 
 

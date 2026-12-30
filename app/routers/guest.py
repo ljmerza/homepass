@@ -1648,7 +1648,7 @@ async def guest_stream(request: Request, slug: str = Path(max_length=64)):
         _event_generator(row["id"], slug, request, opens_at, closes_at),
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-store",
             "X-Accel-Buffering": "no",
         },
     )

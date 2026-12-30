@@ -171,10 +171,11 @@ async def security_headers(request: Request, call_next):
     )
     # A route that sets its own policy (the logo image) keeps it.
     response.headers.setdefault("Content-Security-Policy", csp)
-    # Prevent browser from caching HTML responses (avoids stale JS after deploys)
-    content_type = response.headers.get("content-type", "")
-    if "text/html" in content_type:
-        response.headers["Cache-Control"] = "no-store"
+    # Guest links also appear in manifests, redirects and token lists.
+    # Keep the explicit private caching policy on versioned logos.
+    path = request.scope["path"]
+    if not path.startswith("/static/") and path != "/g/sw.js":
+        response.headers.setdefault("Cache-Control", "no-store")
     return response
 
 

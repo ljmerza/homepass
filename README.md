@@ -533,6 +533,10 @@ A proxy that is not trusted is treated as the client: every guest behind it
 shares its address, allowlists refuse them, and HomePass logs a warning once
 naming the address to add.
 
+If you use a reverse proxy or CDN, make sure it honours
+`Cache-Control: no-store`. Guest states, manifests, redirects and token
+lists can contain device details or guest links.
+
 ### Country allowlist
 
 An optional comma-separated list of ISO country codes (`GB, IE`), set when the

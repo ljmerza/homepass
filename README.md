@@ -511,6 +511,17 @@ is remembered in that browser, per link.
 An optional comma-separated list of CIDRs, set when the link is created. It
 checks the client address described under [Trusted proxies](#trusted-proxies).
 
+### Guest links behind a proxy
+
+Treat the whole guest URL as a credential. The path contains the guest slug,
+and the query string can carry an access code that skips the PIN prompt.
+The Docker image and add-on disable Uvicorn's HTTP access log. **Recent
+Activity** and error logging still work.
+
+If you use a reverse proxy or CDN, omit guest URLs from its logs. If a URL
+has already been logged, use **Rotate Link** to invalidate it. Rotation also
+removes any links without PIN.
+
 ### Trusted proxies
 
 Every per-address decision — the IP and country allowlists, the home-network

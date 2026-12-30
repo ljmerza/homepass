@@ -9,6 +9,12 @@ HomePass is a fork of [Rohithkadaveru/ha-pass](https://github.com/Rohithkadaveru
 unmaintained upstream since April 2026. Releases up to and including 0.2.4 are
 upstream's; 0.3.0 is the first release from this fork.
 
+## [Unreleased]
+
+### Security
+
+- **Guest link privacy.** The container disables Uvicorn's HTTP access log because request URLs contain guest links and can include PIN-free access codes. Recent Activity and error logging still work.
+
 ## [1.6.0] - 2026-12-13
 
 ### Added

@@ -25,6 +25,8 @@ Without a **Guest URL**, links copied from the HA side panel point at this machi
 
 The slug in the link is the credential: anyone holding the link has the access. Share it the way you would share a password, and use **Revoke** or **Rotate Link** if it ends up somewhere it should not be.
 
+The add-on disables Uvicorn's HTTP access log to keep guest URLs out of it. **Recent Activity** still works. If you use a reverse proxy, omit guest paths and query strings from its logs.
+
 ## Configuration
 
 Set these options in the add-on Configuration tab:

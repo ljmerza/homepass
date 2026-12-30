@@ -9,6 +9,12 @@ HomePass is a fork of [Rohithkadaveru/ha-pass](https://github.com/Rohithkadaveru
 unmaintained upstream since April 2026. Releases up to and including 0.2.4 are
 upstream's; 0.3.0 is the first release from this fork.
 
+## [Unreleased]
+
+### Security
+
+- **Form parsing.** Update `python-multipart` from 0.0.22 to 0.0.37, which includes the [June](https://github.com/advisories/GHSA-5rvq-cxj2-64vf) and [December](https://github.com/Kludex/python-multipart/security/advisories/GHSA-qj86-fwff-p8c8) denial-of-service fixes.
+
 ## [1.6.0] - 2026-12-13
 
 ### Added

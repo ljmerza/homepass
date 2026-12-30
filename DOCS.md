@@ -14,6 +14,8 @@ For direct port access (e.g., `http://<your-ha-ip>:5880/admin/dashboard`), set *
 
 ## How guest links work
 
+If you use a reverse proxy or CDN, make sure it honours `Cache-Control: no-store` so it does not store guest links or device states.
+
 1. In the admin dashboard, create an **access token** with selected entities and an expiration time.
 2. Share the generated link (`http://<your-ha-ip>:5880/g/{slug}`) with your guest.
 3. The guest opens the link on their phone. No app install or HA account needed.

@@ -219,6 +219,7 @@ async def test_valid_code_unlocks_and_strips_itself(
     entry = await _mint(client, admin_session, pin_token["id"])
     resp = await _redeem(client, "pin-token", entry["code"])
     assert resp.status_code == 303
+    assert resp.headers["cache-control"] == "no-store"
     assert resp.headers["location"] == "/g/pin-token"
     assert entry["code"] not in resp.headers["location"]
     raw = resp.headers["set-cookie"].lower()

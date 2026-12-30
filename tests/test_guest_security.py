@@ -896,6 +896,25 @@ async def test_guest_pwa_nonexistent_slug_renders_expired_page(client, mock_ha_c
 # Security headers — real middleware on every response
 # ---------------------------------------------------------------------------
 
+@pytest.mark.parametrize("suffix", ["", "/state", "/manifest.json", "/stream"])
+async def test_guest_link_responses_are_not_stored(client, sample_token, monkeypatch, suffix):
+    # End the stream after one event so the test client can read the response.
+    async def one_event(*args, **kwargs):
+        yield "event: connected\ndata: {}\n\n"
+
+    monkeypatch.setattr("app.routers.guest._event_generator", one_event)
+    resp = await client.get(f"/g/{sample_token['slug']}{suffix}")
+    assert resp.status_code == 200
+    assert resp.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("path", ["/static/theme.js", "/g/sw.js"])
+async def test_shared_assets_can_still_be_cached(client, path):
+    resp = await client.get(path)
+    assert resp.status_code == 200
+    assert "no-store" not in resp.headers.get("cache-control", "")
+
+
 async def test_security_headers_on_guest_route(client, sample_token, mock_ha_client):
     """Guest routes get nonce-based CSP (no unsafe-inline for scripts)."""
     resp = await client.get(f"/g/{sample_token['slug']}")
@@ -910,6 +929,7 @@ async def test_security_headers_on_guest_route(client, sample_token, mock_ha_cli
 async def test_security_headers_on_admin_route(client, admin_session, mock_ha_client):
     """Admin routes use nonce-based CSP (inline handlers migrated to event delegation)."""
     resp = await client.get("/admin/tokens", cookies=admin_session)
+    assert resp.headers["cache-control"] == "no-store"
     csp = resp.headers["content-security-policy"]
     script_src_section = csp.split("script-src")[1].split(";")[0]
     assert "'nonce-" in script_src_section

@@ -42,7 +42,9 @@ else
     echo "[run.sh] Standalone mode — using environment variables"
 fi
 
-UVICORN_ARGS=(main:app --host 0.0.0.0 --port "${PORT:-5880}" --workers 1)
+# Uvicorn logs the full request URL, including guest slugs and access codes.
+# HomePass records guest activity separately in the database.
+UVICORN_ARGS=(main:app --host 0.0.0.0 --port "${PORT:-5880}" --workers 1 --no-access-log)
 if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
     # Ingress is recognised by the socket peer being the Supervisor, so uvicorn
     # must not rewrite the peer from X-Forwarded-For (it would for a loopback
